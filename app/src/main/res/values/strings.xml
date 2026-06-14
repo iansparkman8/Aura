@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AURA Companion</string>
+    <string name="service_description">Enables AURA to securely look at screens to help parse context</string>
+</resources>

@@ -1,0 +1,53 @@
+name: Build AURA APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: temurin
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Accept licenses
+        run: yes | sdkmanager --licenses >/dev/null || true
+
+      - name: Install SDK 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Write local.properties
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Stage APK
+        run: |
+          mkdir -p apk-output
+          APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -1)
+          [ -z "$APK" ] && echo "No APK" && exit 1
+          cp "$APK" apk-output/AURA-Companion-v1.0-debug.apk
+          ls -lh apk-output/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AURA-Companion-v1.0-debug-apk
+          path: apk-output/AURA-Companion-v1.0-debug.apk
+          if-no-files-found: error
